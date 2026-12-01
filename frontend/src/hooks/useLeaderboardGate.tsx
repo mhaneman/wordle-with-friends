@@ -11,8 +11,8 @@ const LeaderboardGateContext = createContext<LeaderboardGateValue | null>(null);
 export function LeaderboardGateProvider({ children }: { children: ReactNode }) {
   const requestAccess = useCallback(async () => {
     const game = await api<GameToday>("/api/v1/game/today");
-    if (game.status === "in_progress" && game.peeked !== true) {
-      await api("/api/v1/game/peek", { method: "POST" });
+    if (game.status === "in_progress") {
+      throw new Error("Finish today's puzzle before opening the leaderboard");
     }
     return true;
   }, []);

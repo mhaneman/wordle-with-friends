@@ -12,7 +12,7 @@ func MaxGuessesForGame(berserk bool) int {
 	return MaxGuesses
 }
 
-// PointsFromGuessCount returns win points before the no-peek bonus.
+// PointsFromGuessCount returns points for a win.
 // Normal: 7 − guesses (1 guess = 6, 6 guesses = 1). Berserk adds 2.
 func PointsFromGuessCount(guessCount int, berserk bool) int {
 	points := 7 - guessCount
@@ -22,16 +22,11 @@ func PointsFromGuessCount(guessCount int, berserk bool) int {
 	return points
 }
 
-// AwardedPoints is the score stored for a finished game.
-// Finishing without peeking adds one point. A peeked loss scores 0, so the
-// score is never negative. Keep in sync with store.gamePointsSQL.
-func AwardedPoints(won bool, guessCount int, berserk, peeked bool) int {
-	points := 0
-	if won {
-		points = PointsFromGuessCount(guessCount, berserk)
+// AwardedPoints is the score for a finished game.
+// A win is 6 down to 1. A loss is 0. Keep in sync with store.gamePointsSQL.
+func AwardedPoints(won bool, guessCount int, berserk bool) int {
+	if !won {
+		return 0
 	}
-	if !peeked {
-		points++
-	}
-	return points
+	return PointsFromGuessCount(guessCount, berserk)
 }

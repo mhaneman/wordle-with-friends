@@ -83,8 +83,8 @@ func (h *Handler) allowView(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	gr, err := h.store.GetGame(r.Context(), user.ID, game.TodayPuzzleDate())
-	if errors.Is(err, store.ErrNotFound) || (err == nil && gr.InProgress && !gr.Peeked) {
-		writeError(w, http.StatusForbidden, "finish today's puzzle or peek first")
+	if errors.Is(err, store.ErrNotFound) || (err == nil && gr.InProgress) {
+		writeError(w, http.StatusForbidden, "finish today's puzzle first")
 		return false
 	}
 	if err != nil {

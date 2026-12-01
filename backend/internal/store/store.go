@@ -40,7 +40,6 @@ type GameResult struct {
 	BerserkDeclined bool       `json:"berserkDeclined"`
 	Guesses         []GuessRow `json:"guesses"`
 	InProgress      bool       `json:"inProgress"`
-	Peeked          bool       `json:"peeked"`
 	CompletedAt     *time.Time `json:"completedAt"`
 }
 
@@ -63,15 +62,15 @@ type WeeklyLeaderboardEntry struct {
 }
 
 // gamePointsSQL must match game.AwardedPoints.
-// Win: 7 − guesses (berserk adds 2). Finishing without peeking adds 1.
+// Win: 7 − guesses (berserk adds 2). A loss scores 0.
 const gamePointsSQL = `
-	(CASE
+	CASE
 		WHEN gr.won AND gr.guess_count IS NOT NULL AND gr.berserk THEN
 			9 - gr.guess_count
 		WHEN gr.won AND gr.guess_count IS NOT NULL THEN
 			7 - gr.guess_count
 		ELSE 0
-	END) + CASE WHEN gr.peeked THEN 0 ELSE 1 END`
+	END`
 
 type Store struct {
 	pool *pgxpool.Pool
@@ -191,14 +190,14 @@ func (s *Store) GetDailyPuzzleWord(ctx context.Context, date time.Time) (string,
 	return word, err
 }
 
-const gameSelectCols = `id, user_id, puzzle_date, guess_count, won, berserk, berserk_declined, peeked, guesses, in_progress, completed_at`
+const gameSelectCols = `id, user_id, puzzle_date, guess_count, won, berserk, berserk_declined, guesses, in_progress, completed_at`
 
 func scanGame(row pgx.Row) (*GameResult, error) {
 	var gr GameResult
 	var guessesJSON []byte
 	var puzzleDate time.Time
 	err := row.Scan(
-		&gr.ID, &gr.UserID, &puzzleDate, &gr.GuessCount, &gr.Won, &gr.Berserk, &gr.BerserkDeclined, &gr.Peeked, &guessesJSON, &gr.InProgress, &gr.CompletedAt,
+		&gr.ID, &gr.UserID, &puzzleDate, &gr.GuessCount, &gr.Won, &gr.Berserk, &gr.BerserkDeclined, &guessesJSON, &gr.InProgress, &gr.CompletedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -251,25 +250,10 @@ func (s *Store) UpdateGame(ctx context.Context, gr *GameResult) error {
 	}
 	_, err = s.pool.Exec(ctx, `
 		UPDATE game_results
-		SET guess_count = $2, won = $3, berserk = $4, berserk_declined = $5, peeked = $6, guesses = $7, in_progress = $8, completed_at = $9
+		SET guess_count = $2, won = $3, berserk = $4, berserk_declined = $5, guesses = $6, in_progress = $7, completed_at = $8
 		WHERE id = $1
-	`, gr.ID, gr.GuessCount, gr.Won, gr.Berserk, gr.BerserkDeclined, gr.Peeked, guessesJSON, gr.InProgress, gr.CompletedAt)
+	`, gr.ID, gr.GuessCount, gr.Won, gr.Berserk, gr.BerserkDeclined, guessesJSON, gr.InProgress, gr.CompletedAt)
 	return err
-}
-
-func (s *Store) SetGamePeeked(ctx context.Context, userID uuid.UUID, date time.Time) (*GameResult, error) {
-	gr, err := s.GetOrCreateGame(ctx, userID, date)
-	if err != nil {
-		return nil, err
-	}
-	if !gr.InProgress || gr.Peeked {
-		return gr, nil
-	}
-	gr.Peeked = true
-	if err := s.UpdateGame(ctx, gr); err != nil {
-		return nil, err
-	}
-	return gr, nil
 }
 
 func (s *Store) SetGameBerserk(ctx context.Context, userID uuid.UUID, date time.Time) (*GameResult, error) {

@@ -15,7 +15,6 @@ export interface GameToday {
   maxGuesses: number;
   berserk: boolean;
   berserkDeclined?: boolean;
-  peeked?: boolean;
   guesses: GuessRow[];
   status: "in_progress" | "won" | "lost";
   guessCount?: number;

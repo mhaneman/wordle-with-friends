@@ -5,7 +5,6 @@ type GuessesFooterProps = {
   used: number;
   max: number;
   berserk: boolean;
-  peeked?: boolean;
   status: "in_progress" | "won" | "lost";
   scoredPoints?: number;
 };
@@ -14,13 +13,12 @@ export function GuessesFooter({
   used,
   max,
   berserk,
-  peeked = false,
   status,
   scoredPoints,
 }: GuessesFooterProps) {
   const preview =
     status === "in_progress" && used < max
-      ? pointsIfWonOnGuess(used + 1, berserk) + (peeked ? 0 : 1)
+      ? pointsIfWonOnGuess(used + 1, berserk)
       : null;
 
   const pointsValue =

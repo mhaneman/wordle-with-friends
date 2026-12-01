@@ -1,4 +1,4 @@
-/** Matches backend game.PointsFromGuessCount for wins, before the no-peek bonus. */
+/** Matches backend game.PointsFromGuessCount. Normal: 7 − n (1 guess = 6). Berserk is 9 − n. */
 export function regularWinPoints(guessCount: number): number {
   return 7 - guessCount;
 }

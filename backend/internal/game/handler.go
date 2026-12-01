@@ -99,25 +99,6 @@ func (h *Handler) Regular(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, gameStateResponse(date, gr))
 }
 
-func (h *Handler) Peek(w http.ResponseWriter, r *http.Request) {
-	user := auth.UserFromContext(r.Context())
-	if user == nil {
-		writeError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-	date := TodayPuzzleDate()
-	if err := h.ensurePuzzle(r, date); err != nil {
-		writeError(w, http.StatusInternalServerError, "puzzle error")
-		return
-	}
-	gr, err := h.store.SetGamePeeked(r.Context(), user.ID, date)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "game error")
-		return
-	}
-	writeJSON(w, http.StatusOK, gameStateResponse(date, gr))
-}
-
 type guessRequest struct {
 	Word string `json:"word"`
 }
@@ -209,7 +190,6 @@ func gameStateResponse(date time.Time, gr *store.GameResult) map[string]interfac
 		"maxGuesses":      MaxGuessesForGame(gr.Berserk),
 		"berserk":         gr.Berserk,
 		"berserkDeclined": gr.BerserkDeclined,
-		"peeked":          gr.Peeked,
 		"guesses":         gr.Guesses,
 		"status":          gameStatus(gr),
 	}
@@ -221,7 +201,7 @@ func gameStateResponse(date time.Time, gr *store.GameResult) map[string]interfac
 				resp["guessCount"] = guessCount
 			}
 		}
-		resp["points"] = AwardedPoints(gr.Won, guessCount, gr.Berserk, gr.Peeked)
+		resp["points"] = AwardedPoints(gr.Won, guessCount, gr.Berserk)
 	}
 	return resp
 }

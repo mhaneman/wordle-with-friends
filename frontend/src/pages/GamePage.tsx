@@ -216,15 +216,9 @@ export function GamePage() {
                   used={guesses.length}
                   max={maxGuesses}
                   berserk={berserk}
-                  peeked={game?.peeked}
                   status={status}
                   scoredPoints={game?.points}
                 />
-              )}
-              {game?.peeked && (
-                <p className="mt-1 text-sm text-danger text-center shrink-0 px-2">
-                  You peeked and lost your bonus point.
-                </p>
               )}
               {finished && (
                 <Link
