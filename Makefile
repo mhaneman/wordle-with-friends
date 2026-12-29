@@ -1,4 +1,4 @@
-.PHONY: up down logs build migrate prod-up prod-down prod-logs prod-build
+.PHONY: up down logs build migrate seed prod-up prod-down prod-logs prod-build
 
 up:
 	docker compose up --build
@@ -14,6 +14,9 @@ build:
 
 migrate:
 	docker compose exec api goose -dir migrations postgres "$$DATABASE_URL" up
+
+seed:
+	docker compose exec -e SEED_DEV_USERS=true api go run ./cmd/seed
 
 prod-up:
 	docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build

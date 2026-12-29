@@ -23,6 +23,11 @@ The `web` service runs `pnpm install` inside the container and keeps `node_modul
 
 ## Accounts (invite-only)
 
+Local Docker Compose seeds two approved players for testing:
+
+- `alice` / `test`
+- `bob` / `test`
+
 Registration is **invite-only**. New users pick a username at http://localhost:5173/register; the site generates a password to save, then they wait for admin approval.
 
 **Admin dashboard:** http://localhost:5173/admin/login — approve or reject pending signups.

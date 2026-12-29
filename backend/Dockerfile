@@ -6,7 +6,7 @@ COPY go.mod go.sum* ./
 RUN go mod download 2>/dev/null || true
 COPY . .
 EXPOSE 8080
-CMD ["sh", "-c", "go mod tidy && goose -dir migrations postgres \"$DATABASE_URL\" up && go run ./cmd/server"]
+CMD ["sh", "-c", "go mod tidy && goose -dir migrations postgres \"$DATABASE_URL\" up && if [ \"$SEED_DEV_USERS\" = \"true\" ] || [ \"$SEED_DEV_USERS\" = \"1\" ]; then go run ./cmd/seed; fi && go run ./cmd/server"]
 
 FROM golang:1.26-bookworm AS build
 WORKDIR /app

@@ -25,6 +25,7 @@ services:
       DATABASE_URL: postgres://wordle:wordle@db:5432/wordle?sslmode=disable
       PORT: "8080"
       DATA_DIR: /app/data
+      SEED_DEV_USERS: "true"
     ports:
       - "8080:8080"
     volumes:
