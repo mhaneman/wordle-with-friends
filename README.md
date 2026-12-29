@@ -43,7 +43,7 @@ ADMIN_PASSWORD=your-secure-admin-password
 - One puzzle per calendar day in **US Pacific** (`America/Los_Angeles`), shared by all players
 - Six guesses maximum; answer is only revealed after win or loss
 - **Daily** leaderboard: today’s puzzle; **weekly** leaderboard: sum of Mon–Sun (Pacific) points
-- Leaderboard ranks everyone who finished by points. It stays closed until you finish today's puzzle
+- Leaderboard ranks everyone who finished by points
 - A loss scores **0**. A normal win is `7 − guesses` (1 guess = 6, 6 guesses = 1)
 - **Berserk** (before first guess, 4 guesses max) adds 2
 
