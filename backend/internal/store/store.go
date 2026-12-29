@@ -61,6 +61,15 @@ type WeeklyLeaderboardEntry struct {
 	GamesPlayed int       `json:"gamesPlayed"`
 }
 
+type HighestWeeklyEntry struct {
+	Rank        int       `json:"rank"`
+	UserID      uuid.UUID `json:"userId"`
+	Username    string    `json:"username"`
+	TotalPoints int       `json:"totalPoints"`
+	WeekStart   time.Time `json:"weekStart"`
+	WeekEnd     time.Time `json:"weekEnd"`
+}
+
 // gamePointsSQL must match game.AwardedPoints.
 // Win: 7 − guesses (berserk adds 2). A loss scores 0.
 const gamePointsSQL = `
@@ -365,6 +374,44 @@ func (s *Store) GetWeeklyLeaderboard(ctx context.Context, weekStart, weekEnd tim
 	for rows.Next() {
 		var e WeeklyLeaderboardEntry
 		if err := rows.Scan(&e.UserID, &e.Username, &e.TotalPoints, &e.GamesPlayed); err != nil {
+			return nil, err
+		}
+		e.Rank = rank
+		rank++
+		entries = append(entries, e)
+	}
+	return entries, rows.Err()
+}
+
+func (s *Store) GetHighestWeeklyScores(ctx context.Context, limit int) ([]HighestWeeklyEntry, error) {
+	rows, err := s.pool.Query(ctx, `
+		WITH weekly AS (
+			SELECT
+				u.id,
+				u.username,
+				date_trunc('week', gr.puzzle_date)::date AS week_start,
+				SUM(`+gamePointsSQL+`)::int AS total_points
+			FROM game_results gr
+			JOIN users u ON u.id = gr.user_id
+			WHERE gr.in_progress = FALSE
+			  AND gr.completed_at IS NOT NULL
+			GROUP BY u.id, u.username, date_trunc('week', gr.puzzle_date)
+		)
+		SELECT id, username, total_points, week_start, week_start + 6
+		FROM weekly
+		ORDER BY total_points DESC, week_start ASC, username ASC
+		LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var entries []HighestWeeklyEntry
+	rank := 1
+	for rows.Next() {
+		var e HighestWeeklyEntry
+		if err := rows.Scan(&e.UserID, &e.Username, &e.TotalPoints, &e.WeekStart, &e.WeekEnd); err != nil {
 			return nil, err
 		}
 		e.Rank = rank

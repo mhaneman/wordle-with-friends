@@ -43,6 +43,20 @@ export interface LeaderboardToday {
   puzzleDate: string;
   entries: LeaderboardEntry[];
   myRank?: number;
+  viewerFinished: boolean;
+}
+
+export interface PlayerTodayGuesses {
+  userId: string;
+  username: string;
+  puzzleDate: string;
+  maxGuesses: number;
+  berserk: boolean;
+  guesses: GuessRow[];
+  status: "won" | "lost";
+  guessCount: number;
+  points: number;
+  answer?: string;
 }
 
 export interface WeeklyLeaderboardEntry {
@@ -57,5 +71,19 @@ export interface LeaderboardWeek {
   weekStart: string;
   weekEnd: string;
   entries: WeeklyLeaderboardEntry[];
+  myRank?: number;
+}
+
+export interface HighestWeeklyEntry {
+  rank: number;
+  userId: string;
+  username: string;
+  totalPoints: number;
+  weekStart: string;
+  weekEnd: string;
+}
+
+export interface LeaderboardHighestWeekly {
+  entries: HighestWeeklyEntry[];
   myRank?: number;
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type {
+  LeaderboardHighestWeekly,
   LeaderboardToday,
   LeaderboardWeek,
 } from "../api/types";
@@ -20,13 +22,20 @@ export function LeaderboardPage() {
   const [period, setPeriod] = useState<Period>("today");
   const [today, setToday] = useState<LeaderboardToday | null>(null);
   const [week, setWeek] = useState<LeaderboardWeek | null>(null);
+  const [highestWeekly, setHighestWeekly] =
+    useState<LeaderboardHighestWeekly | null>(null);
   const [error, setError] = useState("");
+  const [highestWeeklyError, setHighestWeeklyError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [highestWeeklyLoading, setHighestWeeklyLoading] = useState(true);
   const { user } = useAuth();
 
   const periodData = period === "today" ? today : week;
   // Only show loading when there is nothing to display yet (not on tab refresh).
   const showLoading = useDelayedLoading(loading && periodData == null);
+  const showHighestWeeklyLoading = useDelayedLoading(
+    highestWeeklyLoading && highestWeekly == null,
+  );
 
   useEffect(() => {
     const hasCached = (period === "today" ? today : week) != null;
@@ -46,6 +55,19 @@ export function LeaderboardPage() {
     // Refetch when the tab changes only; today/week are read for cache check.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
   }, [period]);
+
+  useEffect(() => {
+    setHighestWeeklyLoading(true);
+    setHighestWeeklyError("");
+    api<LeaderboardHighestWeekly>("/api/v1/leaderboard/highest-weekly")
+      .then(setHighestWeekly)
+      .catch((err) =>
+        setHighestWeeklyError(
+          err instanceof Error ? err.message : "Failed to load",
+        ),
+      )
+      .finally(() => setHighestWeeklyLoading(false));
+  }, []);
 
   const myRank = period === "today" ? today?.myRank : week?.myRank;
   const subtitle =
@@ -86,12 +108,44 @@ export function LeaderboardPage() {
       {error && <p className="text-danger text-center text-sm">{error}</p>}
 
       {!error && period === "today" && today && (
-        <LeaderboardDailyTable entries={today.entries} userId={user?.id} />
+        <LeaderboardDailyTable
+          entries={today.entries}
+          userId={user?.id}
+          canViewGuesses={today.viewerFinished}
+        />
       )}
 
       {!error && period === "week" && week && (
         <LeaderboardWeeklyTable entries={week.entries} userId={user?.id} />
       )}
+
+      <section className="mt-10">
+        <h2 className="text-lg font-bold text-center mb-1">
+          Highest weekly score
+        </h2>
+        <p className="text-faint text-xs text-center mb-6">
+          Top 3 weeks of all time
+        </p>
+
+        {highestWeekly?.myRank != null && (
+          <p className="text-correct text-sm text-center mb-4">
+            Your rank: #{highestWeekly.myRank}
+          </p>
+        )}
+
+        {showHighestWeeklyLoading && (
+          <p className="text-muted text-center">Loading…</p>
+        )}
+        {highestWeeklyError && (
+          <p className="text-danger text-center text-sm">{highestWeeklyError}</p>
+        )}
+        {!highestWeeklyError && highestWeekly && (
+          <LeaderboardHighestWeeklyTable
+            entries={highestWeekly.entries}
+            userId={user?.id}
+          />
+        )}
+      </section>
     </div>
   );
 }
@@ -99,9 +153,11 @@ export function LeaderboardPage() {
 function LeaderboardDailyTable({
   entries,
   userId,
+  canViewGuesses,
 }: {
   entries: LeaderboardToday["entries"];
   userId?: string;
+  canViewGuesses: boolean;
 }) {
   if (entries.length === 0) {
     return (
@@ -117,6 +173,7 @@ function LeaderboardDailyTable({
           <th className="py-2 pl-4 text-left w-12">#</th>
           <th className="py-2 text-left">Player</th>
           <th className="py-2 pr-4 text-right w-16">Pts</th>
+          {canViewGuesses && <th className="py-2 pr-4 text-right w-20" />}
         </tr>
       </thead>
       <tbody>
@@ -137,6 +194,62 @@ function LeaderboardDailyTable({
               )}
             </td>
             <td className="py-2.5 pr-4 text-right font-bold">{e.points}</td>
+            {canViewGuesses && (
+              <td className="py-2.5 pr-4 text-right">
+                <Link
+                  to={`/leaderboard/${e.userId}`}
+                  className="text-correct text-xs font-semibold hover:underline"
+                >
+                  Guesses
+                </Link>
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function LeaderboardHighestWeeklyTable({
+  entries,
+  userId,
+}: {
+  entries: LeaderboardHighestWeekly["entries"];
+  userId?: string;
+}) {
+  if (entries.length === 0) {
+    return (
+      <p className="text-muted text-center text-sm">
+        No weekly scores yet.
+      </p>
+    );
+  }
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-faint border-b border-line">
+          <th className="py-2 pl-4 text-left w-12">#</th>
+          <th className="py-2 text-left">Player</th>
+          <th className="py-2 pr-4 text-right w-16">Pts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {entries.map((e) => (
+          <tr
+            key={`${e.userId}-${e.weekStart}`}
+            className={`border-b border-line-subtle ${
+              userId === e.userId ? "bg-surface/50" : ""
+            }`}
+          >
+            <td className="py-2.5 pl-4 text-muted">{e.rank}</td>
+            <td className="py-2.5">
+              <div className="font-medium">{e.username}</div>
+              <div className="text-faint text-xs">
+                {e.weekStart.slice(0, 10)} – {e.weekEnd.slice(0, 10)}
+              </div>
+            </td>
+            <td className="py-2.5 pr-4 text-right font-bold">{e.totalPoints}</td>
           </tr>
         ))}
       </tbody>

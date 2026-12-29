@@ -103,7 +103,9 @@ func main() {
 		api.Route("/leaderboard", func(lr chi.Router) {
 			lr.Use(appmw.RequireAuth(tokens, st))
 			lr.Get("/today", lbHandler.Today)
+			lr.Get("/today/{userId}/guesses", lbHandler.TodayGuesses)
 			lr.Get("/week", lbHandler.Week)
+			lr.Get("/highest-weekly", lbHandler.HighestWeekly)
 		})
 
 		api.Route("/admin", func(ar chi.Router) {
